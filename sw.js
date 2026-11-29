@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sifrovac-v1-c2be654fe9';
+const CACHE_NAME = 'sifrovac-v1-562032bfe0';
 const ASSETS = [
   './',
   './index.html',

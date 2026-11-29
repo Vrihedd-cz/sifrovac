@@ -174,12 +174,18 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(10px + var(--safe-top)) 14px 10px;
-  min-height: 54px;
+  padding: calc(16px + var(--safe-top)) 14px 10px;
+  min-height: 58px;
   background: var(--bg-header);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-hairline);
+}
+
+@media (display-mode: standalone) {
+  .top-bar {
+    padding-top: calc(22px + var(--safe-top));
+  }
 }
 
 .top-left {
@@ -716,9 +722,16 @@ button {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 36px;
+  height: 36px;
   overflow-x: auto;
-  padding-bottom: 2px;
   scrollbar-width: none;
+}
+
+.variant-empty {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .variant-strip::-webkit-scrollbar {
@@ -1074,9 +1087,14 @@ button {
   border-radius: var(--radius-md);
   padding: 10px 8px;
   overflow-x: auto;
+  scrollbar-width: none;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.ruler-tracks::-webkit-scrollbar {
+  display: none;
 }
 
 .ruler-row {
@@ -1556,8 +1574,8 @@ window.App.I18N = {
     toolChainSub: 'Inspect & replay multi-step solves',
 
     // Specific UI hints
-    brailleStd: 'Standard (W=2456)',
-    brailleCz: 'Czech (Ř=2456, W=12356)',
+    brailleStd: 'Standard (W)',
+    brailleCz: 'Czech (Ř / W)',
     morsePad: 'Tap Pad',
     morseTree: 'Morse Tree',
     morseNext: 'Next Letter',
@@ -1576,9 +1594,9 @@ window.App.I18N = {
     pigpenWithDot: 'With Dot',
     t9Multitap: 'Multi-tap',
     t9Count: 'Key + Count',
-    basesBin: 'Binary (2)',
-    basesTer: 'Ternary (3)',
-    basesNum: 'Num / Oct / Hex',
+    basesBin: 'Bin (2)',
+    basesTer: 'Ter (3)',
+    basesNum: 'Oct / Hex',
     basesRoman: 'Roman',
     shiftOffset: 'Shift',
     vigKey: 'Key / Second Text',
@@ -1685,8 +1703,8 @@ window.App.I18N = {
     toolChain: 'Řetězec kroků',
     toolChainSub: 'Přehled vícekrokového luštění',
 
-    brailleStd: 'Standardní (W=2456)',
-    brailleCz: 'Česká (Ř=2456, W=12356)',
+    brailleStd: 'Standard (W)',
+    brailleCz: 'Česká (Ř / W)',
     morsePad: 'Tlačítka',
     morseTree: 'Morseův strom',
     morseNext: 'Další písmeno',
@@ -1705,9 +1723,9 @@ window.App.I18N = {
     pigpenWithDot: 'S tečkou',
     t9Multitap: 'Opakovaný stisk',
     t9Count: 'Klávesa + Počet',
-    basesBin: 'Dvojková (2)',
-    basesTer: 'Trojková (3)',
-    basesNum: 'Čísla / Oct / Hex',
+    basesBin: 'Bin (2)',
+    basesTer: 'Ter (3)',
+    basesNum: 'Oct / Hex',
     basesRoman: 'Římská',
     shiftOffset: 'Posun',
     vigKey: 'Klíč / Druhý text',
@@ -3810,18 +3828,23 @@ window.App.UI = window.App.UI || {};
     }
 
     const variants = (opts.variants || []).filter((v) => v && v.value);
-    const variantHtml = variants.length
+    const showVariantRow = opts.keepVariantRow || variants.length > 0;
+    const variantHtml = showVariantRow
       ? `<div class="variant-strip">
           <span class="variant-label">${esc(t('variantsLabel'))}</span>
-          ${variants
-            .map(
-              (v, i) => `
-            <button class="variant-pill" data-variant-idx="${i}">
-              <span class="variant-label">${esc(v.label)}</span>
-              <span class="variant-val">${esc(v.value)}</span>
-            </button>`
-            )
-            .join('')}
+          ${
+            variants.length
+              ? variants
+                  .map(
+                    (v, i) => `
+                  <button class="variant-pill" data-variant-idx="${i}">
+                    <span class="variant-label">${esc(v.label)}</span>
+                    <span class="variant-val">${esc(v.value)}</span>
+                  </button>`
+                  )
+                  .join('')
+              : `<span class="variant-empty">—</span>`
+          }
         </div>`
       : '';
 
@@ -4013,6 +4036,7 @@ window.App.Tools = window.App.Tools || {};
     const outBarHtml = window.App.UI.renderOutputBar({
       text: st.output,
       sourceTool: 'braille',
+      keepVariantRow: true,
       variants: variants.map((v) => ({
         label: v.label,
         value: v.value,
@@ -4029,9 +4053,9 @@ window.App.Tools = window.App.Tools || {};
     `;
 
     const variantSwitch = `
-      <div class="pill-row">
-        <button class="filter-pill ${variant === 'std' ? 'active' : ''}" data-br-var="std">${esc(t('brailleStd'))}</button>
-        <button class="filter-pill ${variant === 'cz' ? 'active' : ''}" data-br-var="cz">${esc(t('brailleCz'))}</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <button class="filter-pill ${variant === 'std' ? 'active' : ''}" data-br-var="std" style="justify-content:center;white-space:nowrap;">${esc(t('brailleStd'))}</button>
+        <button class="filter-pill ${variant === 'cz' ? 'active' : ''}" data-br-var="cz" style="justify-content:center;white-space:nowrap;">${esc(t('brailleCz'))}</button>
       </div>
     `;
 
@@ -4308,6 +4332,7 @@ window.App.Tools = window.App.Tools || {};
       text: st.output,
       sourceTool: 'morse',
       variants,
+      keepVariantRow: true,
       extraRightHtml: `<button class="filter-pill" data-clear-all="1">${esc(t('clear'))}</button>`
     });
 
@@ -4527,6 +4552,7 @@ window.App.Tools = window.App.Tools || {};
       text: st.output,
       sourceTool: 'semaphore',
       variants,
+      keepVariantRow: true,
       extraRightHtml: `<button class="filter-pill" data-clear-all="1">${esc(t('clear'))}</button>`
     });
 
@@ -5126,6 +5152,7 @@ window.App.Tools = window.App.Tools || {};
       text: st.output,
       sourceTool: 'sevenseg',
       variants,
+      keepVariantRow: true,
       extraRightHtml: `<button class="filter-pill" data-clear-all="1">${esc(t('clear'))}</button>`
     });
 
@@ -5543,6 +5570,7 @@ window.App.Tools = window.App.Tools || {};
         text: st.output,
         sourceTool: 'bases',
         variants,
+        keepVariantRow: true,
         extraRightHtml: `<button class="filter-pill" data-clear-all="1">${esc(t('clear'))}</button>`
       });
 
@@ -5744,6 +5772,15 @@ window.App.Tools = window.App.Tools || {};
             .map(([s, v]) => `<button class="filter-pill mono-num" data-bs-romadd="${s}">${s} = ${v}</button>`)
             .join('')}
         </div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
+          ${['1','2','3','4','5','6','7','8','9','0']
+            .map((d) => `<button class="btn-secondary mono-num" data-bs-romadd="${d}" style="min-height:46px;font-size:16px;font-weight:700;">${d}</button>`)
+            .join('')}
+        </div>
+        <div class="row-gap">
+          <button class="btn-secondary" data-bs-rombksp="1" style="flex:1;">⌫</button>
+          <button class="btn-secondary btn-rose" data-bs-romclr="1" style="flex:1;">${esc(t('clear'))}</button>
+        </div>
       </div>
     `;
 
@@ -5767,9 +5804,24 @@ window.App.Tools = window.App.Tools || {};
     }
     container.querySelectorAll('[data-bs-romadd]').forEach((b) => {
       b.addEventListener('click', () => {
-        local.romanInput += b.getAttribute('data-bs-romadd');
+        const ch = b.getAttribute('data-bs-romadd');
+        const isDigit = /^\d$/.test(ch);
+        const cur = local.romanInput.trim();
+        if (cur && ((isDigit && /[A-Za-z]/.test(cur)) || (!isDigit && /\d/.test(cur)))) {
+          local.romanInput = ch;
+        } else {
+          local.romanInput += ch;
+        }
         render(container);
       });
+    });
+    container.querySelector('[data-bs-rombksp]').addEventListener('click', () => {
+      local.romanInput = local.romanInput.slice(0, -1);
+      render(container);
+    });
+    container.querySelector('[data-bs-romclr]').addEventListener('click', () => {
+      local.romanInput = '';
+      render(container);
     });
   }
 
@@ -5889,13 +5941,17 @@ window.App.Tools = window.App.Tools || {};
           <div class="ruler-row">${shiftedCells}</div>
         </div>
 
-        <input type="range" class="studio-slider" data-sh-range="1" min="${-(n - 1)}" max="${n - 1}" value="${local.shift}">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+          <button class="btn-secondary mono-num" data-sh-step="-5" style="min-height:46px;font-weight:700;">−5</button>
+          <button class="btn-secondary mono-num" data-sh-step="-1" style="min-height:46px;font-weight:700;">−1</button>
+          <button class="btn-secondary mono-num" data-sh-step="1" style="min-height:46px;font-weight:700;">+1</button>
+          <button class="btn-secondary mono-num" data-sh-step="5" style="min-height:46px;font-weight:700;">+5</button>
+        </div>
 
         <div class="row-gap">
-          <button class="btn-secondary" data-sh-step="-1" style="min-width:56px;">−1</button>
-          <button class="btn-secondary" data-sh-step="1" style="min-width:56px;">+1</button>
           <button class="filter-pill ${local.useAtbash ? 'active' : ''}" data-sh-atbash="1" style="flex:1;justify-content:center;">Atbash</button>
           <button class="filter-pill amber ${local.showAll ? 'active' : ''}" data-sh-all="1" style="flex:1;justify-content:center;">All ${n}</button>
+          <button class="filter-pill btn-rose" data-sh-clr="1" style="justify-content:center;padding:4px 14px;">${esc(t('clear'))}</button>
         </div>
 
         <div class="studio-card" style="background:var(--bg-canvas);padding:12px;gap:8px;">
@@ -5921,13 +5977,6 @@ window.App.Tools = window.App.Tools || {};
       }
     });
 
-    const rng = container.querySelector('[data-sh-range]');
-    rng.addEventListener('input', () => {
-      local.useAtbash = false;
-      local.shift = Number(rng.value);
-      render(container);
-    });
-
     container.querySelectorAll('[data-sh-step]').forEach((b) =>
       b.addEventListener('click', () => {
         local.useAtbash = false;
@@ -5943,6 +5992,11 @@ window.App.Tools = window.App.Tools || {};
 
     container.querySelector('[data-sh-all]').addEventListener('click', () => {
       local.showAll = !local.showAll;
+      render(container);
+    });
+
+    container.querySelector('[data-sh-clr]').addEventListener('click', () => {
+      local.input = '';
       render(container);
     });
 
@@ -6016,6 +6070,7 @@ window.App.Tools = window.App.Tools || {};
           <span class="section-label">${esc(t('outputLabel'))}</span>
           <div class="mono-num" style="font-size:19px;font-weight:700;word-break:break-all;color:var(--accent);">${esc(out || '—')}</div>
           <div class="row-gap">
+            <button class="btn-secondary btn-rose" data-vg-clr="1">${esc(t('clear'))}</button>
             <button class="btn-secondary" data-vg-copy="1" style="flex:1;">${esc(t('copy'))}</button>
             <button class="btn-primary" data-vg-chain="1" style="flex:1;">${esc(t('chainBtn'))}</button>
           </div>
@@ -6052,6 +6107,10 @@ window.App.Tools = window.App.Tools || {};
       }
     });
 
+    container.querySelector('[data-vg-clr]').addEventListener('click', () => {
+      local.text = '';
+      render(container);
+    });
     container.querySelector('[data-vg-copy]').addEventListener('click', () => window.App.State.copyText(out));
     container.querySelector('[data-vg-chain]').addEventListener('click', () => window.App.Chain.openModal('vigenere', out));
   }
@@ -6192,7 +6251,10 @@ window.App.Tools = window.App.Tools || {};
           <input class="studio-input mono" data-gr-pcoords="1" value="${esc(local.polyCoords)}" placeholder="Coords e.g. 11 23 45…">
           <div class="row-between">
             <span class="mono-num" style="font-size:18px;font-weight:700;color:var(--accent);">${esc(decoded || '—')}</span>
-            <button class="btn-primary" data-gr-pchain="1">${esc(t('chainBtn'))}</button>
+            <div class="row-gap">
+              <button class="btn-secondary btn-rose" data-gr-pclr="1">${esc(t('clear'))}</button>
+              <button class="btn-primary" data-gr-pchain="1">${esc(t('chainBtn'))}</button>
+            </div>
           </div>
         </div>
       `;
@@ -6229,6 +6291,11 @@ window.App.Tools = window.App.Tools || {};
           render(container);
         })
       );
+      container.querySelector('[data-gr-pclr]').addEventListener('click', () => {
+        local.polyCoords = '';
+        local.polyKey = '';
+        render(container);
+      });
       container.querySelector('[data-gr-pchain]').addEventListener('click', () => {
         window.App.Chain.openModal('polybius', decoded);
       });
@@ -6275,6 +6342,7 @@ window.App.Tools = window.App.Tools || {};
           <span class="section-label">${esc(t('outputLabel'))}</span>
           <div class="mono-num" style="font-size:18px;font-weight:700;word-break:break-all;color:var(--accent);">${esc(res.out || '—')}</div>
           <div class="row-gap">
+            <button class="btn-secondary btn-rose" data-gr-clr="1">${esc(t('clear'))}</button>
             <button class="btn-secondary" data-gr-copy="1" style="flex:1;">${esc(t('copy'))}</button>
             <button class="btn-primary" data-gr-chain="1" style="flex:1;">${esc(t('chainBtn'))}</button>
           </div>
@@ -6314,6 +6382,10 @@ window.App.Tools = window.App.Tools || {};
       })
     );
 
+    container.querySelector('[data-gr-clr]').addEventListener('click', () => {
+      local.text = '';
+      render(container);
+    });
     container.querySelector('[data-gr-copy]').addEventListener('click', () => window.App.State.copyText(res.out));
     container.querySelector('[data-gr-chain]').addEventListener('click', () => window.App.Chain.openModal('grid', res.out));
   }
@@ -6398,7 +6470,10 @@ window.App.Tools = window.App.Tools || {};
               <button class="filter-pill ${local.refLang === 'cs' ? 'active' : ''}" data-an-ref="cs">${esc(t('freqRefCz'))}</button>
               <button class="filter-pill ${local.refLang === 'en' ? 'active' : ''}" data-an-ref="en">${esc(t('freqRefEn'))}</button>
             </div>
-            <span class="mono-num" style="font-size:12px;color:var(--text-secondary);">Len: ${clean.length}</span>
+            <div class="row-gap">
+              <span class="mono-num" style="font-size:12px;color:var(--text-secondary);">Len: ${clean.length}</span>
+              <button class="filter-pill btn-rose" data-an-clr="1">${esc(t('clear'))}</button>
+            </div>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;">
             ${rows || `<div class="muted-note">Enter letters to plot frequencies (amber line = reference %).</div>`}
@@ -6429,6 +6504,11 @@ window.App.Tools = window.App.Tools || {};
           render(container);
         })
       );
+      container.querySelector('[data-an-clr]').addEventListener('click', () => {
+        local.rawInput = '';
+        syncTiles('');
+        render(container);
+      });
       return;
     }
 
@@ -6464,6 +6544,7 @@ window.App.Tools = window.App.Tools || {};
         </div>
 
         <div class="row-gap">
+          <button class="btn-secondary btn-rose" data-an-clr="1">${esc(t('clear'))}</button>
           <button class="btn-secondary" data-an-copy="1" style="flex:1;">${esc(t('copy'))}</button>
           <button class="btn-primary" data-an-chain="1" style="flex:1;">${esc(t('chainBtn'))}</button>
         </div>
@@ -6525,6 +6606,11 @@ window.App.Tools = window.App.Tools || {};
       render(container);
     });
 
+    container.querySelector('[data-an-clr]').addEventListener('click', () => {
+      local.rawInput = '';
+      syncTiles('');
+      render(container);
+    });
     container.querySelector('[data-an-copy]').addEventListener('click', () => window.App.State.copyText(solText));
     container.querySelector('[data-an-chain]').addEventListener('click', () => window.App.Chain.openModal('anagram', solText));
   }
